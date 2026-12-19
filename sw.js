@@ -1,6 +1,6 @@
 // BarMaster – service worker : garde l'application sur l'appareil pour l'ouvrir sans Internet.
 // À chaque mise à jour du site, augmentez le numéro de version ci-dessous.
-const CACHE = 'barmaster-v5';
+const CACHE = 'barmaster-v6';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 const DEMO_SCOPE = new URL('demo/', self.registration.scope).href;
 

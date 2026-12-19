@@ -65,6 +65,7 @@
     </style>
 </head>
 <body class="h-full font-sans text-slate-800 flex flex-col md:flex-row overflow-hidden bg-slate-100">
+<div id="licGate" style="display:none;position:fixed;inset:0;z-index:1000;background:#0f172a;overflow:auto;padding:20px;align-items:flex-start;justify-content:center"><div style="max-width:520px;width:100%;margin:32px auto;background:#fff;color:#1e293b;border-radius:16px;box-shadow:0 10px 40px rgba(0,0,0,.3);padding:24px;font-family:system-ui,sans-serif"><h1 style="font-size:1.5rem;font-weight:800;margin:0 0 4px">BarMaster Gabon</h1><p style="color:#64748b;font-size:.85rem;margin:0 0 16px">Activation de l'application</p><p style="font-size:.95rem;margin:0 0 14px">Cette application s'active une seule fois sur cet appareil. Ensuite, elle fonctionne même sans Internet.</p><p style="font-weight:600;margin:0 0 4px"><b>1.</b> Envoyez votre numéro d'appareil :</p><p id="licId" style="font-size:1.5rem;font-weight:800;letter-spacing:1px;user-select:all;margin:0 0 12px">—</p><a id="licWa" target="_blank" rel="noopener" href="#" style="display:inline-block;background:#059669;color:#fff;font-weight:700;padding:11px 16px;border-radius:10px;text-decoration:none">Envoyer par WhatsApp</a><p style="font-weight:600;margin:20px 0 4px"><b>2.</b> Copiez le message reçu et collez-le ici :</p><textarea id="licCode" rows="4" spellcheck="false" autocomplete="off" style="width:100%;border:1px solid #cbd5e1;border-radius:10px;padding:10px;font:inherit;font-size:.95rem;box-sizing:border-box"></textarea><button id="licActiver" type="button" style="width:100%;margin-top:12px;background:#059669;color:#fff;font-weight:800;font-size:1rem;padding:13px;border:0;border-radius:10px;cursor:pointer">Activer</button><p id="licErr" role="alert" style="color:#dc2626;font-weight:600;font-size:.9rem;margin:10px 0 0"></p><p style="font-size:.9rem;color:#64748b;margin:16px 0 0">Vous voulez seulement essayer ? <a href="https://ngomajeanbaptiste-boop.github.io/barmaster/demo/" style="color:#059669">Ouvrir la démo gratuite</a></p></div></div>
 
     <!-- Barre mobile -->
     <div id="mobile-nav" class="md:hidden bg-slate-900 text-white p-3 flex justify-between items-center z-20 shadow-md">
@@ -1469,6 +1470,18 @@
     // ÉTAT
     // =====================================================
     const firstLaunch = !hasStoredData();
+
+    /* ===== Activation par code (vérifiée sur l'appareil, sans Internet) ===== */
+    const LIC_KEY = STORAGE_PREFIX + 'licence', WA_VENTE = '241077840012';
+    const CLE_PUB = {"kty":"EC","crv":"P-256","x":"YgWf7CfG3BdZIWPuCpcp1Zqw4l8RGVc_Ae8WaTUv4bk","y":"rNtg8uAYgSWSMYy7tP28U1lM9M7E8M00Z35QDIfUSOY"};
+    let LIC = {}; try { LIC = JSON.parse(localStorage.getItem(LIC_KEY)) || {}; } catch (e) {}
+    let actif = IS_DEMO || hasStoredData();
+    function idAppareil(){ if(!LIC.id){ const A='23456789ABCDEFGHJKMNPQRSTUVWXYZ', rr=crypto.getRandomValues(new Uint32Array(8)), t=[...rr].map(x=>A[x%A.length]).join(''); LIC.id='BAR-'+t.slice(0,4)+'-'+t.slice(4); try{localStorage.setItem(LIC_KEY,JSON.stringify(LIC))}catch(e){} } return LIC.id; }
+    function lireCode(t){ t=String(t||'').toUpperCase(); const m=t.match(/[A-Z2-7]{103}/); if(m)return m[0]; const c=t.replace(/[^A-Z2-7]/g,''); return c.length===103?c:''; }
+    async function codeOk(code,id){ try{ const B='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567',o=[]; let v=0,n=0; for(const c of code){ v=((v<<5)|B.indexOf(c))&0xfff; n+=5; if(n>=8){ n-=8; o.push((v>>n)&255); } } const k=await crypto.subtle.importKey('jwk',CLE_PUB,{name:'ECDSA',namedCurve:'P-256'},false,['verify']); return await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},k,new Uint8Array(o),new TextEncoder().encode('licence:'+id)); }catch(e){ return false; } }
+    function showLicGate(){ const id=idAppareil(); document.getElementById('licId').textContent=id; const msg="Bonjour, je souhaite activer BarMaster Gabon. Mon numéro d'appareil : "+id; document.getElementById('licWa').href='https://wa.me/'+WA_VENTE+'?text='+encodeURIComponent(msg); document.getElementById('licActiver').addEventListener('click',activerLicence); document.getElementById('licGate').style.display='flex'; }
+    async function activerLicence(){ const er=document.getElementById('licErr'), c=lireCode(document.getElementById('licCode').value); if(!c){ er.textContent='Code introuvable ou incomplet. Collez tout le message reçu.'; return; } if(!await codeOk(c,idAppareil())){ er.textContent="Ce code ne correspond pas à cet appareil. Vérifiez le numéro envoyé."; return; } LIC.code=c; try{localStorage.setItem(LIC_KEY,JSON.stringify(LIC))}catch(e){} actif=true; document.getElementById('licGate').style.display='none'; demarrerApp(); }
+    function demarrer(){ if(actif){ demarrerApp(); return; } if(LIC.code){ codeOk(LIC.code,idAppareil()).then(ok=>{ if(ok){ actif=true; demarrerApp(); } else showLicGate(); }); return; } showLicGate(); }
     let products  = load('products', DEFAULT_PRODUCTS);
     let tables    = load('tables', DEFAULT_TABLES);
     let clients   = load('clients', DEFAULT_CLIENTS);
@@ -4138,7 +4151,7 @@
     // =====================================================
     // DÉMARRAGE
     // =====================================================
-    document.addEventListener('DOMContentLoaded', () => {
+    function demarrerApp() {
         try {
             localStorage.setItem(STORAGE_PREFIX + 'test', '1');
             localStorage.removeItem(STORAGE_PREFIX + 'test');
@@ -4174,7 +4187,8 @@
             clearTimeout(resizeTimer);
             resizeTimer = setTimeout(() => { if (currentTab === 'dashboard') updateDashboard(); }, 250);
         });
-    });
+    }
+    document.addEventListener('DOMContentLoaded', demarrer);
     </script>
 </body>
 </html>

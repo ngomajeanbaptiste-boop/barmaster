@@ -1,6 +1,6 @@
 // BarMaster DÉMO – service worker : garde l'application sur l'appareil pour l'ouvrir sans Internet.
 // À chaque mise à jour du site, augmentez le numéro de version ci-dessous.
-const CACHE = 'barmaster-demo-v2';
+const CACHE = 'barmaster-demo-v3';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 
 self.addEventListener('install', (event) => {
